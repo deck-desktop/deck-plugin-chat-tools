@@ -12,8 +12,8 @@ export const settings = [
     choices: [["start", "Left"], ["end", "Right"]], default: "start" },
   { in: IN, key: "phone", title: "Capture the phone's screen", desc: "A button that puts the connected phone's screen in the message (adb).", default: true },
   { in: IN, key: "snip", title: "Snip the screen", desc: "A button that puts a snip of this screen in the message (Windows).", default: true },
-  { in: IN, key: "tidy", title: "Tidy the draft", desc: "A button that has Claude rewrite your draft into a clear request, without sending it.", default: true },
-  { in: IN, key: "tidyModel", title: "Model for tidying",
+  { in: IN, key: "tidy", title: "Tidy the draft", desc: "A button that has the chat's agent rewrite your draft into a clear request, without sending it.", default: true },
+  { in: IN, key: "tidyModel", title: "Model for tidying", desc: "In a Claude chat. Another agent tidies with its own default model.",
     choices: [["sonnet", "Sonnet"], ["haiku", "Haiku (faster)"], ["opus", "Opus"]], default: "sonnet" },
   { in: IN, key: "keep", title: "Keep captures for",
     choices: [["1", "A day"], ["7", "A week"]], default: "1" },
@@ -28,7 +28,7 @@ const subs = new Set<() => void>();
 
 const read = () => configRead("settings")
   .then((t) => { values = { ...defaults, ...(t.trim() ? JSON.parse(t) : {}) }; subs.forEach((f) => f()); })
-  .catch((e) => console.warn("[claude-tools] settings load failed", e));
+  .catch((e) => console.warn("[chat-tools] settings load failed", e));
 void read();
 // config-changed names a plugin's own config "settings" (the shim drops its data/<id>/ folder).
 const unlisten = listen<string[]>("config-changed", (e) => { if (e.payload.includes("settings")) void read(); });

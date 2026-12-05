@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Renamed from Claude tools: it works in any agent's chat, and Tidy asks the chat's own agent
+  (Codex through `codex exec`). Installing it removes Claude tools and keeps its settings and captures.
+
 ## 1.0.0 (2026-11-14)
 
 - First version, split out of Claude status: buttons in a Claude chat's message box row to capture the

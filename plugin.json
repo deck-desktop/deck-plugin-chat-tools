@@ -1,10 +1,17 @@
 {
-  "id": "claude-tools",
-  "name": "Claude tools",
-  "description": "Buttons in a Claude chat's message box: capture the phone's screen or snip this one into the message, and tidy your draft.",
+  "id": "chat-tools",
+  "name": "Chat tools",
+  "description": "Buttons in a chat's message box (Claude, Codex): capture the phone's screen or snip this one into the message, and tidy your draft.",
   "icon": "icon.svg",
   "color": "#a78bfa",
   "version": "1.0.0",
   "minDeck": "1.18.0",
-  "permissions": ["chat", "processes", "files"]
+  "permissions": [
+    "chat",
+    "processes",
+    "files"
+  ],
+  "replaces": [
+    "claude-tools"
+  ]
 }

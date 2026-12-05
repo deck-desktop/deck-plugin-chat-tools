@@ -1,6 +1,6 @@
-// Claude tools: buttons in a Claude chat's message box row that put things in the message: the
-// connected phone's screen, a snip of this one, a recent capture again; and a tidy of the draft by
-// Claude, with its undo. The band over the box lists recent captures.
+// Chat tools: buttons in a chat's message box row that put things in the message: the connected
+// phone's screen, a snip of this one, a recent capture again; and a tidy of the draft by the chat's
+// agent, with its undo. The band over the box lists recent captures.
 import { useEffect, useState } from "react";
 import { Images, Loader2, Scissors, Smartphone, Undo2, WandSparkles, X } from "lucide-react";
 import { isWindows, openFile } from "deck-plugin-sdk/bridge";
@@ -29,7 +29,7 @@ function Buttons({ pane, end }: { pane: string; end: boolean }) {
       {capturing && <ChatIconButton onClick={() => patch(pane, { open: !s.open })} aria-label="Recent captures" aria-pressed={s.open} title="Recent captures, to add one again"><Images size={13} /></ChatIconButton>}
       {cfg.tidy && (s.busy === "tidy"
         ? <ChatIconButton disabled aria-label="Tidying" title="Tidying the draft…"><Loader2 size={13} className="animate-spin" /></ChatIconButton>
-        : <ChatIconButton onClick={() => void tidy(pane, chat.cwd)} disabled={!box.text.trim()} aria-label="Tidy the draft" title="Tidy the draft with Claude: clearer, nothing added, not sent"><WandSparkles size={13} /></ChatIconButton>)}
+        : <ChatIconButton onClick={() => void tidy(pane, chat.cwd, chat.agent.id)} disabled={!box.text.trim()} aria-label="Tidy the draft" title={`Tidy the draft with ${chat.agent.name}: clearer, nothing added, not sent`}><WandSparkles size={13} /></ChatIconButton>)}
       {cfg.tidy && s.tidy && box.text === s.tidy.tidied && <ChatIconButton onClick={() => untidy(pane)} aria-label="Undo the tidy" title="Put the draft from before the tidy back"><Undo2 size={13} /></ChatIconButton>}
     </>
   );
@@ -37,7 +37,7 @@ function Buttons({ pane, end }: { pane: string; end: boolean }) {
 
 function Captures({ pane }: { pane: string }) {
   const [list, setList] = useState<Capture[] | null>(null);
-  useEffect(() => { void captures().then(setList).catch((e) => { console.warn("[claude-tools] listing captures failed", e); setList([]); }); }, []);
+  useEffect(() => { void captures().then(setList).catch((e) => { console.warn("[chat-tools] listing captures failed", e); setList([]); }); }, []);
   if (!list) return <span className="text-text-muted">Loading…</span>;
   if (!list.length) return <span className="text-text-muted">No recent captures. Capture the phone's screen or snip this one with the buttons below.</span>;
   return (
@@ -45,7 +45,7 @@ function Captures({ pane }: { pane: string }) {
       {list.map((c) => (
         <span key={c.path} className="flex items-center">
           <ChatChip onClick={() => { insertInBox(pane, quote(c.path)); patch(pane, { open: false }); }} title={`Add to the message: ${c.path}`}>{c.label}</ChatChip>
-          <button onClick={() => void openFile(c.path).catch((e) => console.warn("[claude-tools] opening a capture failed", e))} className="px-1.5 text-[11px] text-text-muted hover:text-text-primary" title="Open it">view</button>
+          <button onClick={() => void openFile(c.path).catch((e) => console.warn("[chat-tools] opening a capture failed", e))} className="px-1.5 text-[11px] text-text-muted hover:text-text-primary" title="Open it">view</button>
         </span>
       ))}
     </div>

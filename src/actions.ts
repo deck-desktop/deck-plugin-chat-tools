@@ -1,14 +1,14 @@
 // What the buttons do outside Deck: capture the phone's screen (adb) or a snip of this one into the
-// message box, and tidy the draft with Claude (claude -p).
-import { dataDir, exec, fsCreateDir, fsDelete, fsList, isWindows } from "deck-plugin-sdk/bridge";
-import { getBox, insertInBox, setBox } from "deck-plugin-sdk/chat";
+// message box, and tidy the draft with the chat's own agent (Deck's askOnce: claude -p, codex exec).
+import { dataDir, exec, fsCreateDir, fsDelete, fsList } from "deck-plugin-sdk/bridge";
+import { askOnce, getBox, insertInBox, setBox } from "deck-plugin-sdk/chat";
 import { notify } from "deck-plugin-sdk/ui";
 import { captureLabel, captureName, encodePs, quote } from "./format";
 import { SNIP_PS } from "./snip";
 import { patch, stateOf } from "./store";
 import { getSettings } from "./settings";
 
-const source = "Claude tools";
+const source = "Chat tools";
 const notice = (title: string) => void notify({ kind: "activity", source, title, transient: true });
 const failure = (title: string, body?: string) => void notify({ kind: "error", source, title, body });
 
@@ -32,7 +32,7 @@ async function capturing(pane: string, run: () => Promise<string | null>) {
     // Clears out the ones older than a day as it lists them.
     void captures().catch(() => {});
   } catch (e) {
-    console.warn("[claude-tools] capture failed", e);
+    console.warn("[chat-tools] capture failed", e);
     failure("The capture failed", String(e));
   } finally {
     patch(pane, { busy: null });
@@ -70,7 +70,7 @@ export async function captures(): Promise<Capture[]> {
   const files = await fsList(await capturesDir()).catch(() => []);
   const now = Date.now(), KEEP_MS = keepMs();
   for (const f of files) {
-    if (!f.dir && captureLabel(f.name) && now - f.mtimeMs > KEEP_MS) void fsDelete(f.path).catch((e) => console.warn("[claude-tools] removing an old capture failed", e));
+    if (!f.dir && captureLabel(f.name) && now - f.mtimeMs > KEEP_MS) void fsDelete(f.path).catch((e) => console.warn("[chat-tools] removing an old capture failed", e));
   }
   return files.filter((f) => !f.dir && captureLabel(f.name) && now - f.mtimeMs <= KEEP_MS)
     .sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, 9)
@@ -86,29 +86,26 @@ Remove filler and false starts ("uh", "okay so", repeated phrases) and fix obvio
 If the draft asks several things, put them in a short numbered list; otherwise keep it as one or two short paragraphs.
 Write in the same language as the draft. Output only the rewritten prompt.`;
 
-/** Rewrites the draft in the message box with Claude (the model its setting names), in place; nothing is sent. */
-export async function tidy(pane: string, cwd: string) {
+/** Rewrites the draft in the message box with the chat's agent (`agent`, by id; Claude with the model its
+ *  setting names), in place; nothing is sent. */
+export async function tidy(pane: string, cwd: string, agent: string) {
   const draft = getBox(pane).text;
   if (!draft.trim() || stateOf(pane).busy) return;
   patch(pane, { busy: "tidy" });
   try {
-    // claude.exe by its file name, so the draft goes to it as one argument and never through
-    // cmd.exe, after "--" so a draft starting with "-" is not read as an option. --safe-mode leaves
-    // out the user's CLAUDE.md, hooks and plugins, which would add to its instructions; no tools,
-    // and no session left behind in /resume. Given up on after 90 s, so a hung run frees the chips.
-    const r = await Promise.race([
-      exec(isWindows() ? "claude.exe" : "claude", ["-p", "--safe-mode", "--model", getSettings().tidyModel, "--system-prompt", TIDY_SYSTEM,
-        "--tools", "", "--no-session-persistence", "--", draft], cwd),
+    // Without the user's project instructions, hooks or tools, which would add to its instructions, and
+    // no session left behind. Given up on after 90 s, so a hung run frees the chips.
+    const tidied = await Promise.race([
+      askOnce(agent, draft, { system: TIDY_SYSTEM, model: agent === "claude" ? getSettings().tidyModel : undefined, cwd }),
       new Promise<never>((_, no) => setTimeout(() => no(new Error("no answer in 90 seconds")), 90_000)),
     ]);
-    const tidied = r.stdout.trim();
-    if (r.code !== 0 || !tidied) { failure("The draft could not be tidied", (r.stderr || r.stdout).trim().slice(0, 400)); return; }
+    if (!tidied) { failure("The draft could not be tidied", "The agent gave back nothing."); return; }
     // Written over only if the draft is still what was sent: typing meanwhile wins.
     if (getBox(pane).text !== draft) return;
     setBox(pane, { text: tidied });
     patch(pane, { tidy: { original: draft, tidied } });
   } catch (e) {
-    console.warn("[claude-tools] tidy failed", e);
+    console.warn("[chat-tools] tidy failed", e);
     failure("The draft could not be tidied", String(e));
   } finally {
     patch(pane, { busy: null });
