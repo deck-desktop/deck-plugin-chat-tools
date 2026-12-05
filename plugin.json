@@ -4,8 +4,8 @@
   "description": "Buttons in a chat's message box (Claude, Codex): capture the phone's screen or snip this one into the message, and tidy your draft.",
   "icon": "icon.svg",
   "color": "#a78bfa",
-  "version": "1.0.0",
-  "minDeck": "1.18.0",
+  "version": "1.1.0",
+  "minDeck": "1.24.0",
   "permissions": [
     "chat",
     "processes",
