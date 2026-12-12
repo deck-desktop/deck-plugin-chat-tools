@@ -56,7 +56,7 @@ export function ChatBand({ pane }: { pane: string }) {
   const s = usePaneState(pane);
   if (!s.open) return null;
   return (
-    <div className="flex w-full flex-col gap-2 rounded-[12px] bg-card px-3 py-2.5 text-[12px] shadow-[inset_0_0_0_1px_var(--border-strong)]">
+    <div className="flex w-full flex-col gap-2 rounded-[8px] bg-card px-3 py-2.5 text-[12px] shadow-[inset_0_0_0_1px_var(--border-strong)]">
       <div className="flex items-center gap-2">
         <span className="font-medium text-text-primary">Recent captures</span>
         <span className="flex-1" />
