@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-12)
 
 - Renamed from Claude tools: it works in any agent's chat, and Tidy asks the chat's own agent
   (Codex through `codex exec`). Installing it removes Claude tools and keeps its settings and captures. Needs Deck 1.24.0.
